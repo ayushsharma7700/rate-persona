@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Personality & Trait Rating</title>
+
+<style>
+body { font-family: 'Segoe UI', sans-serif; background:#eef2f7; margin:0; padding:0; }
+h1,h2 { text-align:center; margin-bottom:10px; }
+.container { max-width:750px; margin:20px auto; padding:20px; background:#fff; border-radius:12px; box-shadow:0 5px 15px rgba(0,0,0,0.1);}
+.section { text-align:center; margin-bottom:20px; }
+.panel, .traits-panel { display:flex; flex-wrap:wrap; justify-content:center; gap:12px; }
+.person-card, .trait-card { padding:12px 22px; border-radius:10px; cursor:pointer; min-width:110px; text-align:center; font-weight:bold; color:white; transition:0.2s; }
+.person-card { background:#2196F3; }
+.person-card:hover { background:#1E88E5; }
+.trait-card.good { background:#4CAF50; }
+.trait-card.bad { background:#f44336; }
+
+.buttons { margin-top:5px; display:flex; justify-content:center; gap:8px; }
+.buttons button { padding:6px 16px; border:none; border-radius:6px; cursor:pointer; font-size:14px; font-weight:bold; }
+.yes { background:#2e7d32; color:white; }
+.no { background:#c62828; color:white; }
+
+.submit-btn, .back-btn { margin-top:18px; padding:10px 20px; font-size:16px; border:none; border-radius:8px; cursor:pointer; font-weight:bold; }
+.submit-btn { background:#2196F3; color:white; }
+.back-btn { background:#777; color:white; }
+
+select { padding:6px 14px; font-size:16px; margin-top:10px; border-radius:6px; }
+
+.progress-container {
+  width: 100%;
+  background: #ddd;
+  border-radius: 20px;
+  margin: 8px 0;
+  overflow: hidden;
+}
+
+.progress-bar {
+  height: 20px;
+  width: 0%;
+  text-align: center;
+  color: white;
+  font-size: 12px;
+  line-height: 20px;
+  transition: width 0.6s ease;
+}
+
+.good-bar { background: #4CAF50; }
+.bad-bar { background: #f44336; }
+
+.score-box {
+  margin-top: 15px;
+  padding: 10px;
+  background: #f5f5f5;
+  border-radius: 8px;
+  font-weight: bold;
+}
+
+.leaderboard {
+  margin-top: 20px;
+  padding: 15px;
+  background: #fafafa;
+  border-radius: 10px;
+}
+
+.leader-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px;
+  margin: 5px 0;
+  border-radius: 8px;
+  background: #eee;
+  font-weight: bold;
+}
+
+.top-rank {
+  background: gold;
+  color: black;
+}
+</style>
+</head>
+
+<body>
+
+<h1>Personality & Trait Rating</h1>
+
+<div class="container">
+
+<div class="section" id="input-section">
+<h2>Enter Your Name</h2>
+<input type="text" id="rater-name" placeholder="Your name" style="padding:8px; font-size:16px; border-radius:6px;">
+<button id="start-btn" class="submit-btn">Start</button>
+</div>
+
+<div class="section" id="panel-section" style="display:none;">
+<h2>Select a Person to Rate</h2>
+<div class="panel" id="person-panel"></div>
+</div>
+
+<div class="section" id="traits-section" style="display:none;">
+<h2>Rate Traits for <span id="current-person"></span></h2>
+<h3>Good Traits</h3>
+<div class="traits-panel" id="good-traits-panel"></div>
+<h3>Bad Traits</h3>
+<div class="traits-panel" id="bad-traits-panel"></div>
+<button class="submit-btn" id="submit-btn">Submit Ratings</button>
+<button class="back-btn" id="back-btn">Back</button>
+</div>
+
+<div class="section" id="view-section" style="display:none;">
+<h2>View Ratings</h2>
+<select id="view-person">
+<option value="">-- Select Person --</option>
+</select>
+<div id="view-list"></div>
+</div>
+
+</div>
+
+<script>
+
+const people = ["Ayush","Antara","Neha","Ishu","Aditya","Obaid","Kiran"];
+const goodTraits = ["Honest","Kind","Patient","Reliable","Adaptable","Confident","Empathetic","Hardworking","Creative","Optimistic",
+"Loyal","Responsible","Supportive","Brave","Humble","Respectful","Generous","Disciplined","Friendly","Motivated",
+"Focused","Understanding","Calm","Ambitious","Polite","Helpful","Trustworthy","Determined","Open-minded","Positive"
+];
+const badTraits = ["Arrogant","Lazy","Impulsive","Jealous","Selfish","Stubborn","Pessimistic","Dishonest","Insensitive","Gossipy",
+"Aggressive","Moody","Rude","Overconfident","Careless","Irresponsible","Greedy","Manipulative","Short-tempered","Insecure",
+"Judgmental","Negative","Unreliable","Dominating","Disrespectful","Closed-minded","Overthinking","Attention-seeking","Blunt","Egoistic"
+];
+
+let ratings = JSON.parse(localStorage.getItem("ratings")) || {};
+let raterName = "";
+let currentPerson = "";
+
+document.getElementById("start-btn").addEventListener("click", ()=>{
+const name = document.getElementById("rater-name").value.trim();
+if(!name){ alert("Please enter your name."); return; }
+raterName = name;
+document.getElementById("input-section").style.display="none";
+document.getElementById("panel-section").style.display="block";
+document.getElementById("view-section").style.display="block";
+populatePersonPanel();
+populateViewDropdown();
+});
+
+function populatePersonPanel(){
+const panel = document.getElementById("person-panel");
+panel.innerHTML="";
+people.forEach(p=>{
+const card = document.createElement("div");
+card.textContent=p;
+card.classList.add("person-card");
+card.onclick = ()=>{
+currentPerson = p;
+document.getElementById("current-person").textContent = p;
+document.getElementById("traits-section").style.display="block";
+populateTraitsPanels();
+};
+panel.appendChild(card);
+});
+}
+
+function populateTraitsPanels(){
+const goodPanel = document.getElementById("good-traits-panel");
+const badPanel = document.getElementById("bad-traits-panel");
+goodPanel.innerHTML=""; badPanel.innerHTML="";
+
+goodTraits.forEach(t=>goodPanel.appendChild(createTraitCard(t,"good")));
+badTraits.forEach(t=>badPanel.appendChild(createTraitCard(t,"bad")));
+}
+
+function createTraitCard(trait,type){
+const card = document.createElement("div");
+card.classList.add("trait-card",type);
+card.textContent = trait;
+
+const btnDiv = document.createElement("div");
+btnDiv.classList.add("buttons");
+
+const yesBtn = document.createElement("button");
+yesBtn.textContent="Yes";
+yesBtn.classList.add("yes");
+
+const noBtn = document.createElement("button");
+noBtn.textContent="No";
+noBtn.classList.add("no");
+
+yesBtn.onclick = ()=>rateTrait(trait);
+noBtn.onclick = ()=>rateTrait(trait);
+
+btnDiv.appendChild(yesBtn);
+btnDiv.appendChild(noBtn);
+card.appendChild(btnDiv);
+return card;
+}
+
+function rateTrait(trait){
+if(!ratings[currentPerson]) ratings[currentPerson]={};
+if(!ratings[currentPerson][trait]) ratings[currentPerson][trait]=[];
+if(!ratings[currentPerson][trait].includes(raterName)){
+ratings[currentPerson][trait].push(raterName);
+localStorage.setItem("ratings",JSON.stringify(ratings));
+}
+}
+
+function calculatePercentage(person){
+if(!ratings[person]) return {good:0,bad:0,score:0};
+
+let goodCount=0;
+let badCount=0;
+
+goodTraits.forEach(t=>{
+if(ratings[person][t]) goodCount+=ratings[person][t].length;
+});
+
+badTraits.forEach(t=>{
+if(ratings[person][t]) badCount+=ratings[person][t].length;
+});
+
+let total=goodCount+badCount;
+if(total===0) return {good:0,bad:0,score:0};
+
+let goodPercent=(goodCount/total)*100;
+let badPercent=(badCount/total)*100;
+let score=((goodPercent/100)*10).toFixed(1);
+
+return {good:goodPercent.toFixed(1),bad:badPercent.toFixed(1),score};
+}
+
+function updateLeaderboard(container){
+let scores=[];
+people.forEach(p=>{
+let percent=calculatePercentage(p);
+scores.push({name:p,score:parseFloat(percent.score)});
+});
+
+scores.sort((a,b)=>b.score-a.score);
+
+let board=document.createElement("div");
+board.classList.add("leaderboard");
+board.innerHTML="<h2>🏆 Leaderboard</h2>";
+
+scores.forEach((item,index)=>{
+let row=document.createElement("div");
+row.classList.add("leader-item");
+if(index===0 && item.score>0){
+row.classList.add("top-rank");
+row.innerHTML=`🥇 ${item.name} — ${item.score}/10`;
+}else{
+row.innerHTML=`${index+1}. ${item.name} — ${item.score}/10`;
+}
+board.appendChild(row);
+});
+
+container.appendChild(board);
+}
+
+document.getElementById("submit-btn").onclick=()=>{
+alert("Ratings Saved!");
+document.getElementById("traits-section").style.display="none";
+};
+
+document.getElementById("back-btn").onclick=()=>{
+document.getElementById("traits-section").style.display="none";
+};
+
+function populateViewDropdown(){
+const select=document.getElementById("view-person");
+people.forEach(p=>{
+let opt=document.createElement("option");
+opt.value=p;
+opt.textContent=p;
+select.appendChild(opt);
+});
+}
+
+document.getElementById("view-person").addEventListener("change", ()=>{
+const person=document.getElementById("view-person").value;
+const viewList=document.getElementById("view-list");
+viewList.innerHTML="";
+if(!person) return;
+
+const percent=calculatePercentage(person);
+
+viewList.innerHTML=`
+<h3>Good Traits: ${percent.good}%</h3>
+<div class="progress-container">
+<div class="progress-bar good-bar" style="width:${percent.good}%">${percent.good}%</div>
+</div>
+
+<h3>Bad Traits: ${percent.bad}%</h3>
+<div class="progress-container">
+<div class="progress-bar bad-bar" style="width:${percent.bad}%">${percent.bad}%</div>
+</div>
+
+<div class="score-box">
+Overall Personality Score: ${percent.score} / 10
+</div>
+`;
+
+updateLeaderboard(viewList);
+});
+
+</script>
+
+</body>
+</html>
